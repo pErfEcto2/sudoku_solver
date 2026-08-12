@@ -1,4 +1,5 @@
 from cell import Cell
+import copy
 
 
 class Grid:
@@ -78,7 +79,27 @@ class Grid:
                 self._reduce_by_checking_square(i, j)
 
     def _recursive_solver(self, gr: list[list[str]]) -> list[list[str]] | None:
+        tmp_str_grid = [[] for _ in range(9)]
+        for i, row in enumerate(gr):
+            for el in row:
+                tmp_str_grid[i].append(int(el) if el != " " else 0)
 
+        grid = Grid(tmp_str_grid)
+        grid._step()
+
+        for i in range(9):
+            for j in range(9):
+                if len(grid._cells[i][j].can_be) == 0:
+                    return
+                if len(grid._cells[i][j].can_be) == 1:
+                    continue
+
+                for possible_val in grid._cells[i][j].can_be:
+                    grid_copy = copy.deepcopy(grid)
+                    grid_copy._cells[i][j].can_be = set([possible_val])
+
+                    if (solved := grid_copy.solve()) is not None:
+                        return solved
         return
 
     def _fill(self) -> None:
@@ -108,15 +129,11 @@ class Grid:
     def solve(self) -> list[list[str]] | None:
         while not self._is_solved():
             self._step()
-            # self.print_board()
-            # self.print_sets()
-            # print()
-            # input()
             if not self._move_made:
-                if (solved := self._recursive_solver(self._grid)) is None:
-                    return
-
-                return solved
+                if (solved := self._recursive_solver(self._grid)) is not None:
+                    self._grid = solved
+                    return self._grid
+                return
 
         return self._grid
 
